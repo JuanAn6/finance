@@ -1,8 +1,9 @@
 use laravel::console::{Console, command};
+use laravel::db;
 use laravel::hash::MAX_PASSWORD_BYTES;
 use laravel::model::{FoundOrCreated, create};
 
-use crate::models::User;
+use crate::models::{Category, User};
 
 /// Create a user, or change their name and password.
 #[command("user:create")]
@@ -35,16 +36,27 @@ async fn create_user(console: &mut Console) -> laravel::Result<()> {
 
     let email = email.trim().to_lowercase();
 
-    let user = User::update_or_create(
-        User::email.eq(&email),
-        create!(User {
-            name: name.trim(),
-            password: &password,
-            remember_token: None,
-            ..
-        }),
-    )
-    .found_or_created()
+    let user = db::transaction(async |_| {
+        let user = User::update_or_create(
+            User::email.eq(&email),
+            create!(User {
+                name: name.trim(),
+                password: &password,
+                remember_token: None,
+                ..
+            }),
+        )
+        .found_or_created()
+        .await?;
+
+        let (FoundOrCreated::Created(saved) | FoundOrCreated::Found(saved)) = &user;
+
+        if saved.categories().count().await? == 0 {
+            Category::create_initial(saved).await?;
+        }
+
+        Ok(user)
+    })
     .await?;
 
     console.success(match user {

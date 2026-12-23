@@ -1,9 +1,13 @@
 {
     "email": "correo electrónico",
     "password": "contraseña",
+    "name": "nombre",
+    "bank": "banco",
+    "kind": "tipo",
     "The :attribute field is invalid.": "El campo :attribute no es válido.",
     "The :attribute field is required.": "El campo :attribute es obligatorio.",
     "The :attribute field must be a valid email address.": "El campo :attribute debe ser un correo válido.",
+    "The :attribute field must be a valid hexadecimal color.": "El campo :attribute debe ser un color válido.",
     "The :attribute field must not be greater than :max bytes.": "El campo :attribute no puede superar los :max bytes.",
     "The :attribute field must not be greater than :max characters.": "El campo :attribute no puede superar los :max caracteres.",
     "The :attribute has already been taken.": "El valor del campo :attribute ya está en uso.",

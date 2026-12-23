@@ -12,3 +12,12 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
+
+/* Base UI popups render in <body>, so they need the page in its own stacking context. */
+#app {
+    isolation: isolate;
+}
+
+body {
+    position: relative;
+}
