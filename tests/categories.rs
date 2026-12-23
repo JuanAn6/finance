@@ -56,6 +56,42 @@ async fn users_can_create_edit_and_delete_a_category(app: Application) -> larave
 }
 
 #[laravel::test]
+async fn the_monthly_limit_is_optional(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let category = create!(Category::factory() { user: &user }).await?;
+    let fields = [("name", "Ocio"), ("kind", "expense"), ("color", "#2563eb")];
+
+    for (limit, expected) in [("120.5", Some("120.50")), ("", None)] {
+        app.put(format!("/categories/{}", category.id))
+            .acting_as(&user)
+            .form(fields.into_iter().chain([("monthly_limit", limit)]).collect::<Vec<_>>())
+            .await
+            .assert_redirect_to("/categories");
+
+        let saved = Category::find_or_fail(category.id).await?.monthly_limit;
+        assert_eq!(saved.map(|limit| limit.to_string()).as_deref(), expected);
+    }
+
+    for (limit, message) in [
+        ("0", "El campo límite mensual debe ser como mínimo 1."),
+        ("10.999", "El campo límite mensual debe tener 0-2 decimales."),
+        (
+            "9999999999",
+            "El campo límite mensual no puede ser mayor que 999999999.",
+        ),
+        ("mucho", "El campo límite mensual no es válido."),
+    ] {
+        app.put(format!("/categories/{}", category.id))
+            .acting_as(&user)
+            .form(fields.into_iter().chain([("monthly_limit", limit)]).collect::<Vec<_>>())
+            .await
+            .assert_invalid_messages(&[("monthly_limit", message)]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn invalid_categories_are_rejected(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     create!(Category::factory() { user: &user, name: "Mascotas" }).await?;

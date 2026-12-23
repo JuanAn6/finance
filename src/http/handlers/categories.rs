@@ -1,6 +1,7 @@
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
 
@@ -14,6 +15,8 @@ pub struct CategoryForm {
     pub kind: CategoryKind,
     #[validate(required, hex_color, max_length(7))]
     pub color: String,
+    #[validate(decimal(0, 2), min_value(1), max_value(999999999))]
+    pub monthly_limit: Option<Decimal>,
 }
 
 impl ValidatesRequest for CategoryForm {

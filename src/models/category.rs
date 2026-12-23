@@ -1,5 +1,6 @@
 use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,7 @@ pub struct Category {
     pub name: String,
     pub kind: CategoryKind,
     pub color: String,
+    pub monthly_limit: Option<Decimal>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

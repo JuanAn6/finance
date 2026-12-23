@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import DeleteDialog from '../../components/DeleteDialog';
 import FormDialog from '../../components/FormDialog';
 import SelectField from '../../components/SelectField';
 import TextField from '../../components/TextField';
+import { formatMoney } from '../../format';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Category {
@@ -9,6 +11,7 @@ interface Category {
     name: string;
     kind: 'expense' | 'income' | 'transfer';
     color: string;
+    monthly_limit: string | null;
 }
 
 const kinds = [
@@ -49,6 +52,11 @@ export default function Index({ categories }: { categories: Category[] }) {
                                             style={{ backgroundColor: category.color }}
                                         />
                                         <span className="min-w-0 grow truncate">{category.name}</span>
+                                        {category.kind === 'expense' && category.monthly_limit && (
+                                            <span className="text-sm whitespace-nowrap text-slate-600 tabular-nums">
+                                                {formatMoney(category.monthly_limit)} al mes
+                                            </span>
+                                        )}
                                         <FormDialog
                                             trigger="Editar"
                                             triggerLabel={`Editar ${category.name}`}
@@ -76,6 +84,8 @@ export default function Index({ categories }: { categories: Category[] }) {
 }
 
 function Fields({ errors, category }: { errors: Record<string, string>; category?: Category }) {
+    const [kind, setKind] = useState<string>(category?.kind ?? 'expense');
+
     return (
         <>
             <TextField
@@ -86,13 +96,19 @@ function Fields({ errors, category }: { errors: Record<string, string>; category
                 maxLength={100}
                 required
             />
-            <SelectField
-                label="Tipo"
-                name="kind"
-                items={kinds}
-                defaultValue={category?.kind ?? 'expense'}
-                error={errors.kind}
-            />
+            <SelectField label="Tipo" name="kind" items={kinds} value={kind} onChange={setKind} error={errors.kind} />
+            {kind === 'expense' && (
+                <TextField
+                    label="Límite mensual en euros (opcional)"
+                    name="monthly_limit"
+                    type="number"
+                    inputMode="decimal"
+                    min={1}
+                    step="0.01"
+                    defaultValue={category?.monthly_limit ?? ''}
+                    error={errors.monthly_limit}
+                />
+            )}
             <TextField
                 label="Color"
                 name="color"

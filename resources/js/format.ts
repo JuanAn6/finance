@@ -8,3 +8,11 @@ export function formatMoney(amount: string) {
 export function formatDate(date: string) {
     return date.slice(0, 10).split('-').reverse().join('/');
 }
+
+const shortMonth = new Intl.DateTimeFormat('es-ES', { month: 'short', timeZone: 'UTC' });
+const longMonth = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Expects any calendar date of the month, such as `2026-12-01`. */
+export function formatMonth(date: string, style: 'short' | 'long') {
+    return (style === 'short' ? shortMonth : longMonth).format(new Date(date));
+}
