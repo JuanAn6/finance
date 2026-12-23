@@ -126,7 +126,7 @@ export default function MonthsChart({ months }: { months: Month[] }) {
                             {months.map((month) => (
                                 <tr key={month.month}>
                                     <th className="py-2 pr-4 text-left font-normal whitespace-nowrap">
-                                        {formatMonth(month.month, 'long')}
+                                        {formatMonth(month.month, 'short')} {month.month.slice(0, 4)}
                                     </th>
                                     <td className="py-2 pr-4 whitespace-nowrap">{formatMoney(month.income)}</td>
                                     <td className="py-2 pr-4 whitespace-nowrap">{formatMoney(month.expenses)}</td>

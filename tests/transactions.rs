@@ -216,3 +216,20 @@ async fn deleting_a_category_keeps_its_transactions(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_page_that_no_longer_exists_still_reports_the_total(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user: &user }).await?;
+    create!(Transaction::factory() { account: &account }).await?;
+
+    app.get("/transactions?page=2")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("transactions.data", 0)
+        .equals("transactions.total", 1);
+
+    Ok(())
+}

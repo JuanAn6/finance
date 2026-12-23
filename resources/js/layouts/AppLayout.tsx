@@ -24,14 +24,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </Link>
                     <nav
                         aria-label="Menú"
-                        className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm lg:order-none lg:w-auto"
+                        className="order-last grid w-full grid-cols-3 gap-x-6 text-sm sm:flex lg:order-none lg:w-auto"
                     >
                         {pages.map(({ href, label }) => (
                             <Link
                                 key={href}
                                 href={href}
                                 aria-current={path === href ? 'page' : undefined}
-                                className={path === href ? 'font-medium' : 'text-slate-600 hover:text-slate-900'}
+                                className={`py-2 sm:py-0 ${path === href ? 'font-medium' : 'text-slate-600 hover:text-slate-900'}`}
                             >
                                 {label}
                             </Link>

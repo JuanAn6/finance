@@ -50,16 +50,21 @@ function toItems(options: Option[]) {
 
 const UNCHOSEN = 'unchosen';
 
+function toUrl(filters: [string, unknown][]) {
+    const filled = filters.filter(([, value]) => value !== '' && value !== null);
+
+    return `/transactions?${new URLSearchParams(filled.map(([name, value]) => [name, String(value)]))}`;
+}
+
 function filter(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const data = [...new FormData(event.currentTarget)].filter(([, value]) => value !== '');
-
-    router.get('/transactions', Object.fromEntries(data));
+    router.get(toUrl([...new FormData(event.currentTarget)]));
 }
 
 export default function Index({ transactions, accounts, categories, filters }: Props) {
     const [selected, setSelected] = useState<number[]>([]);
+    const [showFilters, setShowFilters] = useState(false);
     const [bulkCategory, setBulkCategory] = useState(UNCHOSEN);
     const visible = transactions.data.map(({ id }) => id);
     const chosen = visible.filter((id) => selected.includes(id));
@@ -70,10 +75,19 @@ export default function Index({ transactions, accounts, categories, filters }: P
         <AppLayout>
             <h1 className="text-2xl font-semibold tracking-tight">Movimientos</h1>
 
+            <Button
+                variant="secondary"
+                className="mt-6 sm:hidden"
+                aria-expanded={showFilters}
+                onClick={() => setShowFilters(!showFilters)}
+            >
+                {isFiltered ? 'Filtros activos' : 'Filtros'}
+            </Button>
+
             <form
                 key={JSON.stringify(filters)}
                 onSubmit={filter}
-                className="mt-6 grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                className={`${showFilters ? 'grid' : 'hidden sm:grid'} mt-4 grid-cols-1 items-end gap-4 sm:mt-6 sm:grid-cols-2 lg:grid-cols-5`}
             >
                 <TextField
                     label="Buscar"
@@ -112,7 +126,18 @@ export default function Index({ transactions, accounts, categories, filters }: P
 
             {transactions.data.length === 0 ? (
                 <p className="mt-8 text-slate-600">
-                    {isFiltered ? (
+                    {transactions.total > 0 ? (
+                        <>
+                            En esta página ya no quedan movimientos.{' '}
+                            <Link
+                                href={toUrl(Object.entries(filters))}
+                                className="font-medium text-slate-900 underline underline-offset-4"
+                            >
+                                Volver a la primera
+                            </Link>
+                            .
+                        </>
+                    ) : isFiltered ? (
                         'Ningún movimiento coincide con los filtros.'
                     ) : (
                         <>

@@ -1,38 +1,74 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Finanzas
 
-## About Laravel
+Aplicación web para llevar los gastos personales. Hecha con Laravel para Rust, Inertia, React, Base UI y Tailwind.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+- **Importar** movimientos desde un CSV del banco, con vista previa y sin duplicar lo ya importado.
+- **Categorizar** a mano, de varios en varios o con reglas automáticas.
+- **Resumen** de ingresos, gastos y ahorro por periodo, con el gasto por categoría y su límite mensual.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+Cada usuario ve solo sus datos. No hay registro público: los usuarios se crean por consola.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Instalación
 
-## Learning Laravel
+Hace falta [Rust](https://rustup.rs) 1.99 o posterior, Node.js, PostgreSQL y la [CLI de Laravel para Rust](https://laravel.com/rust/docs/installation).
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+1. Crea en PostgreSQL un usuario y una base de datos. El usuario necesita `CREATEDB` para los tests:
 
-## Contributing
+    ```sql
+    create role finance login createdb password 'password';
+    create database finance owner finance;
+    ```
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+2. Instala las dependencias y crea `.env` con su clave:
 
-## Code of Conduct
+    ```bash
+    npm install
+    laravel key:generate
+    ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+3. Pon en `DATABASE_URL`, dentro de `.env`, los datos de tu base. Después crea las tablas y tu usuario:
 
-## Security Vulnerabilities
+    ```bash
+    laravel migrate
+    laravel user:create
+    ```
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+4. Arranca la aplicación y ábrela en la dirección de `APP_URL`:
 
-## License
+    ```bash
+    laravel dev
+    ```
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`laravel user:create` también sirve para cambiar la contraseña: escribe el correo de un usuario que ya existe.
+
+## Datos de prueba
+
+`laravel db:seed` crea el usuario `admin@example.com`, con contraseña `password`, y un año de movimientos con categorías, reglas y límites. Úsalo en una base aparte y nunca en una instalación accesible desde fuera, porque la contraseña es pública. Si el usuario ya existe, no hace nada.
+
+## Primeros pasos
+
+1. Crea una cuenta en «Cuentas».
+2. Sube el CSV del banco en «Importar» y comprueba la vista previa antes de confirmar.
+3. En «Movimientos», ponles categoría. El botón «Regla» hace que los parecidos se categoricen solos.
+4. Pon límites mensuales en «Categorías» y míralos en «Resumen».
+
+Una importación se puede deshacer entera desde «Importar».
+
+## Cómo se calculan los totales
+
+- Los traspasos entre cuentas propias no cuentan como gasto ni como ingreso.
+- Una devolución resta del gasto de su categoría.
+- Sin categoría, un importe negativo es gasto y uno positivo, ingreso.
+- Las reglas nunca cambian una categoría puesta a mano. Si coinciden varias, gana la que está más arriba.
+
+## Desarrollo
+
+```bash
+cargo test
+cargo clippy --all-targets
+cargo fmt
+npm run check
+npm run types:check
+```
+
+Los tests usan copias propias de la base de datos (`finance_1`, `finance_2`…) y no escriben en la tuya.

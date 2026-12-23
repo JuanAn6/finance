@@ -198,11 +198,11 @@ function Filters({ period, account, accounts }: Props) {
     }
 
     return (
-        <div className="mt-6 flex flex-wrap items-end gap-4">
-            <div className="w-full sm:w-48">
+        <div className="mt-6 grid grid-cols-2 items-end gap-4 sm:flex sm:flex-wrap">
+            <div className="min-w-0 sm:w-48">
                 <SelectField label="Periodo" name="period" items={periods} value={name} onChange={choosePeriod} />
             </div>
-            <div className="w-full sm:w-48">
+            <div className="min-w-0 sm:w-48">
                 <SelectField
                     label="Cuenta"
                     name="account"
@@ -215,7 +215,7 @@ function Filters({ period, account, accounts }: Props) {
                 />
             </div>
             {name === CUSTOM && (
-                <form onSubmit={applyRange} className="flex w-full flex-wrap items-end gap-4 sm:w-auto">
+                <form onSubmit={applyRange} className="col-span-2 grid grid-cols-2 items-end gap-4 sm:flex">
                     <TextField label="Desde" name="from" type="date" defaultValue={period.from} required />
                     <TextField label="Hasta" name="to" type="date" defaultValue={period.to} required />
                     <Button type="submit">Aplicar</Button>

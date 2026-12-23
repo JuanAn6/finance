@@ -230,3 +230,26 @@ async fn limits_compare_the_whole_month_in_every_account(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_demo_data_fills_the_summary_and_can_be_seeded_twice(app: Application) -> laravel::Result<()> {
+    app::seeders::database().await?;
+    app::seeders::database().await?;
+
+    let user = User::query()
+        .filter(User::email.eq("admin@example.com"))
+        .first_or_fail()
+        .await?;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("hasTransactions", true)
+        .equals("summary.figures.income", "2150.00")
+        .has_count("summary.limits", 6)
+        .has_count("accounts", 2);
+
+    Ok(())
+}
