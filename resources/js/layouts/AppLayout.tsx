@@ -7,6 +7,7 @@ const pages = [
     { href: '/transactions', label: 'Movimientos' },
     { href: '/accounts', label: 'Cuentas' },
     { href: '/categories', label: 'Categorías' },
+    { href: '/category-rules', label: 'Reglas' },
     { href: '/imports', label: 'Importar' },
 ];
 
@@ -23,7 +24,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </Link>
                     <nav
                         aria-label="Menú"
-                        className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm md:order-none md:w-auto"
+                        className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm lg:order-none lg:w-auto"
                     >
                         {pages.map(({ href, label }) => (
                             <Link

@@ -3,6 +3,7 @@ import { useState, type SubmitEvent } from 'react';
 import Button, { buttonClass } from '../../components/Button';
 import Checkbox from '../../components/Checkbox';
 import FormDialog from '../../components/FormDialog';
+import RuleFields from '../../components/RuleFields';
 import SelectField from '../../components/SelectField';
 import TextField from '../../components/TextField';
 import { formatDate, formatMoney } from '../../format';
@@ -153,36 +154,55 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                     }
                                 />
                                 <Details transaction={transaction} />
-                                <FormDialog
-                                    trigger="Editar"
-                                    triggerLabel={`Editar ${transaction.description}`}
-                                    triggerVariant="ghost"
-                                    title="Editar movimiento"
-                                    action={`/transactions/${transaction.id}`}
-                                    method="put"
-                                >
-                                    {(errors) => (
-                                        <>
-                                            <p className="text-sm break-words text-slate-600">
-                                                {transaction.description}
-                                            </p>
-                                            <SelectField
-                                                label="Categoría"
-                                                name="category_id"
-                                                items={categoryItems}
-                                                defaultValue={String(transaction.category?.id ?? '')}
-                                                error={errors.category_id}
+                                <div className="flex shrink-0 flex-col sm:flex-row">
+                                    <FormDialog
+                                        trigger="Editar"
+                                        triggerLabel={`Editar ${transaction.description}`}
+                                        triggerVariant="ghost"
+                                        title="Editar movimiento"
+                                        action={`/transactions/${transaction.id}`}
+                                        method="put"
+                                    >
+                                        {(errors) => (
+                                            <>
+                                                <p className="text-sm break-words text-slate-600">
+                                                    {transaction.description}
+                                                </p>
+                                                <SelectField
+                                                    label="Categoría"
+                                                    name="category_id"
+                                                    items={categoryItems}
+                                                    defaultValue={String(transaction.category?.id ?? '')}
+                                                    error={errors.category_id}
+                                                />
+                                                <TextField
+                                                    label="Nota (opcional)"
+                                                    name="notes"
+                                                    defaultValue={transaction.notes ?? ''}
+                                                    error={errors.notes}
+                                                    maxLength={255}
+                                                />
+                                            </>
+                                        )}
+                                    </FormDialog>
+                                    <FormDialog
+                                        trigger="Regla"
+                                        triggerLabel={`Crear regla con ${transaction.description}`}
+                                        triggerVariant="ghost"
+                                        title="Nueva regla"
+                                        action="/category-rules"
+                                        method="post"
+                                    >
+                                        {(errors) => (
+                                            <RuleFields
+                                                errors={errors}
+                                                categories={categories}
+                                                pattern={transaction.description}
+                                                categoryId={transaction.category?.id}
                                             />
-                                            <TextField
-                                                label="Nota (opcional)"
-                                                name="notes"
-                                                defaultValue={transaction.notes ?? ''}
-                                                error={errors.notes}
-                                                maxLength={255}
-                                            />
-                                        </>
-                                    )}
-                                </FormDialog>
+                                        )}
+                                    </FormDialog>
+                                </div>
                             </li>
                         ))}
                     </ul>

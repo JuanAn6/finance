@@ -1,8 +1,10 @@
 pub mod accounts;
 pub mod categories;
 pub mod categorized_transactions;
+pub mod category_rules;
 pub mod completed_imports;
 pub mod dashboard;
 pub mod imports;
+pub mod raised_category_rules;
 pub mod sessions;
 pub mod transactions;

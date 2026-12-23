@@ -4,7 +4,8 @@ use laravel::db;
 use laravel::model::{row, update};
 use serde::Serialize;
 
-use crate::models::{Account, Import, Transaction};
+use crate::actions::rules::Matcher;
+use crate::models::{Account, CategorySource, Import, Transaction};
 use crate::support::csv::{self, Movement, RowError, SavedFormat};
 
 const INSERT_ROWS: usize = 1000;
@@ -56,11 +57,17 @@ pub async fn complete(import: &Import) -> laravel::Result<usize> {
             return Ok(0);
         }
 
+        let matcher = Matcher::for_user(account.user_id).await?;
+
         for movements in movements.chunks(INSERT_ROWS) {
             let rows = movements.iter().map(|movement| {
+                let category_id = matcher.category_for(&movement.description);
+
                 row!(Transaction {
                     account_id: account.id,
                     import_id: import.id,
+                    category_id,
+                    category_source: category_id.map(|_| CategorySource::Rule),
                     booked_on: movement.booked_on,
                     description: &movement.description,
                     amount: &movement.amount,

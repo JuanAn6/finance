@@ -3,7 +3,8 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    accounts, categories, categorized_transactions, completed_imports, dashboard, imports, sessions, transactions,
+    accounts, categories, categorized_transactions, category_rules, completed_imports, dashboard, imports,
+    raised_category_rules, sessions, transactions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -22,6 +23,8 @@ pub fn routes(route: &mut Router) {
         route.post("/imports/{import}/complete", completed_imports::store);
         resource!(transactions);
         route.post("/transactions/categorize", categorized_transactions::store);
+        resource!(category_rules);
+        route.post("/category-rules/{category_rule}/raise", raised_category_rules::store);
     });
 
     route.fallback(async || laravel::abort(404));

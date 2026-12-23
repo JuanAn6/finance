@@ -62,7 +62,7 @@ export default function Index({ categories }: { categories: Category[] }) {
                                         <DeleteDialog
                                             name={category.name}
                                             action={`/categories/${category.id}`}
-                                            description="Sus movimientos se quedarán sin categoría. No se puede deshacer."
+                                            description="Sus movimientos se quedarán sin categoría y se borrarán sus reglas. No se puede deshacer."
                                         />
                                     </li>
                                 ))}

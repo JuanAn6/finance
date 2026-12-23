@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
 
-use crate::models::{Account, Category, Transaction, User};
+use crate::models::{Account, Category, CategorySource, Transaction, User};
 
 #[laravel::input]
 pub struct CategorizeForm {
@@ -35,11 +35,13 @@ pub async fn store(user: Authenticated<User>, Valid(form): Valid<CategorizeForm>
         .filter(Transaction::id.is_in(form.transaction_ids))
         .filter(Transaction::account_id.is_in(accounts));
 
-    let message = match update!(transactions {
-        category_id: form.category_id
+    let saved = update!(transactions {
+        category_id: form.category_id,
+        category_source: form.category_id.map(|_| CategorySource::Manual),
     })
-    .await?
-    {
+    .await?;
+
+    let message = match saved {
         1 => "Se ha guardado 1 movimiento.".to_owned(),
         count => format!("Se han guardado {count} movimientos."),
     };

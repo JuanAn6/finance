@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde::Serialize;
 
-use crate::models::{Account, Category, Transaction, TransactionPolicy, User};
+use crate::models::{Account, Category, CategorySource, Transaction, TransactionPolicy, User};
 use crate::support::text::normalize;
 
 const PER_PAGE: u64 = 50;
@@ -105,7 +105,17 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<TransactionF
 }
 
 pub async fn update(mut transaction: Transaction, Valid(form): Valid<TransactionForm>) -> laravel::Result<Redirect> {
-    update!(transaction { ..form }).await?;
+    let category_source = if form.category_id == transaction.category_id {
+        transaction.category_source
+    } else {
+        form.category_id.map(|_| CategorySource::Manual)
+    };
+
+    update!(transaction {
+        category_source,
+        ..form
+    })
+    .await?;
 
     inertia::flash("toast", "Movimiento guardado.")?;
 
