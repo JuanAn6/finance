@@ -3,7 +3,7 @@ use laravel::hash::PasswordHash;
 use laravel::model::{Faker, HasMany, HasManyThrough, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Account, Category, Import};
+use crate::models::{Account, Category, Import, Transaction};
 
 #[model]
 #[derive(Authenticatable)]
@@ -25,6 +25,8 @@ pub struct User {
     pub categories: HasMany<Category>,
     #[has_many_through(User::accounts, Account::imports)]
     pub imports: HasManyThrough<Import>,
+    #[has_many_through(User::accounts, Account::transactions)]
+    pub transactions: HasManyThrough<Transaction>,
 }
 
 #[factory(User)]

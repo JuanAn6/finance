@@ -59,7 +59,11 @@ export default function Index({ categories }: { categories: Category[] }) {
                                         >
                                             {(errors) => <Fields errors={errors} category={category} />}
                                         </FormDialog>
-                                        <DeleteDialog name={category.name} action={`/categories/${category.id}`} />
+                                        <DeleteDialog
+                                            name={category.name}
+                                            action={`/categories/${category.id}`}
+                                            description="Sus movimientos se quedarán sin categoría. No se puede deshacer."
+                                        />
                                     </li>
                                 ))}
                             </ul>

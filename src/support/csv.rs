@@ -8,6 +8,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::ImportPolicy;
+use crate::support::text::normalize;
 
 const HEADER_SEARCH_ROWS: usize = 30;
 const SAMPLE_ROWS: usize = 50;
@@ -469,19 +470,4 @@ fn find_title(titles: &[String], names: &[&str]) -> Option<usize> {
                 .iter()
                 .find_map(|name| titles.iter().position(|title| title.starts_with(name)))
         })
-}
-
-fn normalize(title: &str) -> String {
-    title
-        .to_lowercase()
-        .chars()
-        .map(|character| match character {
-            'á' | 'à' => 'a',
-            'é' | 'è' => 'e',
-            'í' | 'ï' => 'i',
-            'ó' | 'ò' => 'o',
-            'ú' | 'ü' => 'u',
-            other => other,
-        })
-        .collect()
 }

@@ -1,0 +1,275 @@
+import { Form, Link, router } from '@inertiajs/react';
+import { useState, type SubmitEvent } from 'react';
+import Button, { buttonClass } from '../../components/Button';
+import Checkbox from '../../components/Checkbox';
+import FormDialog from '../../components/FormDialog';
+import SelectField from '../../components/SelectField';
+import TextField from '../../components/TextField';
+import { formatDate, formatMoney } from '../../format';
+import AppLayout from '../../layouts/AppLayout';
+
+interface Option {
+    id: number;
+    name: string;
+}
+
+interface Transaction {
+    id: number;
+    booked_on: string;
+    description: string;
+    amount: string;
+    notes: string | null;
+    account: Option;
+    category: (Option & { color: string }) | null;
+}
+
+interface Props {
+    transactions: {
+        data: Transaction[];
+        total: number;
+        current_page: number;
+        last_page: number;
+        prev_page_url: string | null;
+        next_page_url: string | null;
+    };
+    accounts: Option[];
+    categories: Option[];
+    filters: {
+        search: string | null;
+        account: number | null;
+        category: string | null;
+        from: string | null;
+        to: string | null;
+    };
+}
+
+function toItems(options: Option[]) {
+    return options.map(({ id, name }) => ({ value: String(id), label: name }));
+}
+
+const UNCHOSEN = 'unchosen';
+
+function filter(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const data = [...new FormData(event.currentTarget)].filter(([, value]) => value !== '');
+
+    router.get('/transactions', Object.fromEntries(data));
+}
+
+export default function Index({ transactions, accounts, categories, filters }: Props) {
+    const [selected, setSelected] = useState<number[]>([]);
+    const [bulkCategory, setBulkCategory] = useState(UNCHOSEN);
+    const visible = transactions.data.map(({ id }) => id);
+    const chosen = visible.filter((id) => selected.includes(id));
+    const isFiltered = Object.values(filters).some((value) => value !== null);
+    const categoryItems = [{ value: '', label: 'Sin categoría' }, ...toItems(categories)];
+
+    return (
+        <AppLayout>
+            <h1 className="text-2xl font-semibold tracking-tight">Movimientos</h1>
+
+            <form
+                key={JSON.stringify(filters)}
+                onSubmit={filter}
+                className="mt-6 grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
+            >
+                <TextField
+                    label="Buscar"
+                    name="search"
+                    type="search"
+                    defaultValue={filters.search ?? ''}
+                    maxLength={100}
+                />
+                <SelectField
+                    label="Cuenta"
+                    name="account"
+                    items={[{ value: '', label: 'Todas' }, ...toItems(accounts)]}
+                    defaultValue={String(filters.account ?? '')}
+                />
+                <SelectField
+                    label="Categoría"
+                    name="category"
+                    items={[
+                        { value: '', label: 'Todas' },
+                        { value: 'none', label: 'Sin categoría' },
+                        ...toItems(categories),
+                    ]}
+                    defaultValue={filters.category ?? ''}
+                />
+                <TextField label="Desde" name="from" type="date" defaultValue={filters.from ?? ''} />
+                <TextField label="Hasta" name="to" type="date" defaultValue={filters.to ?? ''} />
+                <div className="flex gap-2 sm:col-span-full">
+                    <Button type="submit">Filtrar</Button>
+                    {isFiltered && (
+                        <Link href="/transactions" className={buttonClass('ghost')}>
+                            Quitar filtros
+                        </Link>
+                    )}
+                </div>
+            </form>
+
+            {transactions.data.length === 0 ? (
+                <p className="mt-8 text-slate-600">
+                    {isFiltered ? (
+                        'Ningún movimiento coincide con los filtros.'
+                    ) : (
+                        <>
+                            Todavía no hay movimientos.{' '}
+                            <Link href="/imports" className="font-medium text-slate-900 underline underline-offset-4">
+                                Importa un CSV
+                            </Link>
+                            .
+                        </>
+                    )}
+                </p>
+            ) : (
+                <>
+                    <div className="mt-8 flex items-center justify-between gap-4 pl-4 text-sm">
+                        <label className="flex items-center gap-3">
+                            <Checkbox
+                                checked={chosen.length === visible.length}
+                                onCheckedChange={(checked) => setSelected(checked ? visible : [])}
+                            />
+                            Seleccionar esta página
+                        </label>
+                        <p className="text-slate-600">
+                            {transactions.total === 1 ? '1 movimiento' : `${transactions.total} movimientos`}
+                        </p>
+                    </div>
+
+                    <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200">
+                        {transactions.data.map((transaction) => (
+                            <li key={transaction.id} className="flex items-center gap-3 py-3 pr-2 pl-4">
+                                <Checkbox
+                                    aria-label={`Seleccionar ${transaction.description}`}
+                                    checked={selected.includes(transaction.id)}
+                                    onCheckedChange={(checked) =>
+                                        setSelected(
+                                            checked
+                                                ? [...selected, transaction.id]
+                                                : selected.filter((id) => id !== transaction.id),
+                                        )
+                                    }
+                                />
+                                <Details transaction={transaction} />
+                                <FormDialog
+                                    trigger="Editar"
+                                    triggerLabel={`Editar ${transaction.description}`}
+                                    triggerVariant="ghost"
+                                    title="Editar movimiento"
+                                    action={`/transactions/${transaction.id}`}
+                                    method="put"
+                                >
+                                    {(errors) => (
+                                        <>
+                                            <p className="text-sm break-words text-slate-600">
+                                                {transaction.description}
+                                            </p>
+                                            <SelectField
+                                                label="Categoría"
+                                                name="category_id"
+                                                items={categoryItems}
+                                                defaultValue={String(transaction.category?.id ?? '')}
+                                                error={errors.category_id}
+                                            />
+                                            <TextField
+                                                label="Nota (opcional)"
+                                                name="notes"
+                                                defaultValue={transaction.notes ?? ''}
+                                                error={errors.notes}
+                                                maxLength={255}
+                                            />
+                                        </>
+                                    )}
+                                </FormDialog>
+                            </li>
+                        ))}
+                    </ul>
+
+                    {chosen.length > 0 && (
+                        <Form
+                            action="/transactions/categorize"
+                            method="post"
+                            transform={() => ({ category_id: bulkCategory, transaction_ids: chosen })}
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => {
+                                setSelected([]);
+                                setBulkCategory(UNCHOSEN);
+                            }}
+                            className="sticky bottom-4 mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <div className="min-w-0 grow sm:max-w-xs">
+                                        <SelectField
+                                            label={
+                                                chosen.length === 1
+                                                    ? 'Categoría para 1 movimiento'
+                                                    : `Categoría para ${chosen.length} movimientos`
+                                            }
+                                            name="category_id"
+                                            items={[{ value: UNCHOSEN, label: 'Elige una' }, ...categoryItems]}
+                                            value={bulkCategory}
+                                            onChange={setBulkCategory}
+                                            error={errors.category_id ?? errors.transaction_ids}
+                                        />
+                                    </div>
+                                    <Button type="submit" disabled={processing || bulkCategory === UNCHOSEN}>
+                                        Guardar
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    )}
+
+                    {transactions.last_page > 1 && (
+                        <nav aria-label="Páginas" className="mt-6 flex items-center justify-between gap-4 text-sm">
+                            <PageLink href={transactions.prev_page_url} label="Anterior" />
+                            <span className="text-slate-600">
+                                Página {transactions.current_page} de {transactions.last_page}
+                            </span>
+                            <PageLink href={transactions.next_page_url} label="Siguiente" />
+                        </nav>
+                    )}
+                </>
+            )}
+        </AppLayout>
+    );
+}
+
+function Details({ transaction }: { transaction: Transaction }) {
+    const { category } = transaction;
+
+    return (
+        <div className="flex min-w-0 grow flex-col gap-x-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 grow">
+                <p className="line-clamp-2 font-medium break-words">{transaction.description}</p>
+                <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+                    <span className="tabular-nums">{formatDate(transaction.booked_on)}</span>
+                    <span>{transaction.account.name}</span>
+                    {category ? (
+                        <span className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-full" style={{ backgroundColor: category.color }} />
+                            {category.name}
+                        </span>
+                    ) : (
+                        <span className="text-amber-800">Sin categoría</span>
+                    )}
+                </p>
+                {transaction.notes && <p className="text-sm break-words text-slate-600">{transaction.notes}</p>}
+            </div>
+            <p className="font-medium whitespace-nowrap tabular-nums">{formatMoney(transaction.amount)}</p>
+        </div>
+    );
+}
+
+function PageLink({ href, label }: { href: string | null; label: string }) {
+    return href ? (
+        <Link href={href} className={buttonClass('secondary')}>
+            {label}
+        </Link>
+    ) : (
+        <span className={`${buttonClass('secondary')} invisible`}>{label}</span>
+    );
+}

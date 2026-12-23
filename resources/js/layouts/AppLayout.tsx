@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 const pages = [
     { href: '/', label: 'Resumen' },
+    { href: '/transactions', label: 'Movimientos' },
     { href: '/accounts', label: 'Cuentas' },
     { href: '/categories', label: 'Categorías' },
     { href: '/imports', label: 'Importar' },
@@ -20,7 +21,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/" className="font-semibold tracking-tight">
                         {props.name}
                     </Link>
-                    <nav aria-label="Menú" className="order-last flex w-full gap-6 text-sm sm:order-none sm:w-auto">
+                    <nav
+                        aria-label="Menú"
+                        className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 text-sm md:order-none md:w-auto"
+                    >
                         {pages.map(({ href, label }) => (
                             <Link
                                 key={href}

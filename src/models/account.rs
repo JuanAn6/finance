@@ -2,7 +2,7 @@ use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Import, User};
+use crate::models::{Import, Transaction, User};
 use crate::support::csv::SavedFormat;
 
 #[model]
@@ -20,6 +20,8 @@ pub struct Account {
     pub user: BelongsTo<User>,
     #[has_many]
     pub imports: HasMany<Import>,
+    #[has_many]
+    pub transactions: HasMany<Transaction>,
 }
 
 pub struct AccountPolicy;

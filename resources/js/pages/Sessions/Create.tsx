@@ -1,6 +1,6 @@
-import { Checkbox } from '@base-ui/react/checkbox';
 import { Form, usePage } from '@inertiajs/react';
 import Button from '../../components/Button';
+import Checkbox from '../../components/Checkbox';
 import TextField from '../../components/TextField';
 
 export default function Create() {
@@ -32,24 +32,7 @@ export default function Create() {
                                 required
                             />
                             <label className="flex items-center gap-2 text-sm">
-                                <Checkbox.Root
-                                    name="remember"
-                                    value="1"
-                                    className="flex size-5 items-center justify-center rounded border border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 data-checked:border-slate-900 data-checked:bg-slate-900"
-                                >
-                                    <Checkbox.Indicator className="text-white data-unchecked:hidden">
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 16 16"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            aria-hidden
-                                        >
-                                            <path d="m3 8.5 3.5 3.5L13 5" strokeWidth="2" />
-                                        </svg>
-                                    </Checkbox.Indicator>
-                                </Checkbox.Root>
+                                <Checkbox name="remember" value="1" />
                                 Recordarme en este dispositivo
                             </label>
                             <Button type="submit" disabled={processing}>
