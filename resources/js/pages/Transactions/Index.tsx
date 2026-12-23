@@ -6,7 +6,7 @@ import FormDialog from '../../components/FormDialog';
 import RuleFields from '../../components/RuleFields';
 import SelectField from '../../components/SelectField';
 import TextField from '../../components/TextField';
-import { formatDate, formatMoney } from '../../format';
+import { formatDate, formatMoney, today } from '../../format';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Option {
@@ -20,6 +20,7 @@ interface Transaction {
     description: string;
     amount: string;
     notes: string | null;
+    imported_as: { description: string } | null;
     account: Option;
     category: (Option & { color: string }) | null;
 }
@@ -73,7 +74,26 @@ export default function Index({ transactions, accounts, categories, filters }: P
 
     return (
         <AppLayout>
-            <h1 className="text-2xl font-semibold tracking-tight">Movimientos</h1>
+            <div className="flex items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">Movimientos</h1>
+                {accounts.length > 0 && (
+                    <FormDialog
+                        trigger="Nuevo movimiento"
+                        title="Nuevo movimiento"
+                        action="/transactions"
+                        method="post"
+                    >
+                        {(errors) => (
+                            <Fields
+                                errors={errors}
+                                accounts={accounts}
+                                accountId={filters.account ?? accounts[0].id}
+                                categoryItems={[{ value: '', label: 'Según mis reglas' }, ...toItems(categories)]}
+                            />
+                        )}
+                    </FormDialog>
+                )}
+            </div>
 
             <Button
                 variant="secondary"
@@ -144,8 +164,21 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             Todavía no hay movimientos.{' '}
                             <Link href="/imports" className="font-medium text-slate-900 underline underline-offset-4">
                                 Importa un CSV
-                            </Link>
-                            .
+                            </Link>{' '}
+                            {accounts.length > 0 ? (
+                                'o añádelos a mano.'
+                            ) : (
+                                <>
+                                    o{' '}
+                                    <Link
+                                        href="/accounts"
+                                        className="font-medium text-slate-900 underline underline-offset-4"
+                                    >
+                                        crea una cuenta
+                                    </Link>{' '}
+                                    para añadirlos a mano.
+                                </>
+                            )}
                         </>
                     )}
                 </p>
@@ -189,25 +222,13 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                         method="put"
                                     >
                                         {(errors) => (
-                                            <>
-                                                <p className="text-sm break-words text-slate-600">
-                                                    {transaction.description}
-                                                </p>
-                                                <SelectField
-                                                    label="Categoría"
-                                                    name="category_id"
-                                                    items={categoryItems}
-                                                    defaultValue={String(transaction.category?.id ?? '')}
-                                                    error={errors.category_id}
-                                                />
-                                                <TextField
-                                                    label="Nota (opcional)"
-                                                    name="notes"
-                                                    defaultValue={transaction.notes ?? ''}
-                                                    error={errors.notes}
-                                                    maxLength={255}
-                                                />
-                                            </>
+                                            <Fields
+                                                errors={errors}
+                                                accounts={accounts}
+                                                accountId={transaction.account.id}
+                                                categoryItems={categoryItems}
+                                                transaction={transaction}
+                                            />
                                         )}
                                     </FormDialog>
                                     <FormDialog
@@ -280,6 +301,86 @@ export default function Index({ transactions, accounts, categories, filters }: P
                 </>
             )}
         </AppLayout>
+    );
+}
+
+interface FieldsProps {
+    errors: Record<string, string>;
+    accounts: Option[];
+    accountId: number;
+    categoryItems: { value: string; label: string }[];
+    transaction?: Transaction;
+}
+
+function Fields({ errors, accounts, accountId, categoryItems, transaction }: FieldsProps) {
+    return (
+        <>
+            <TextField
+                label="Concepto"
+                name="description"
+                defaultValue={transaction?.description}
+                error={errors.description}
+                maxLength={500}
+                required
+            />
+            {transaction?.imported_as && transaction.imported_as.description !== transaction.description && (
+                <p className="-mt-2 text-sm break-words text-slate-600">
+                    En el banco: {transaction.imported_as.description}
+                </p>
+            )}
+            <SelectField
+                label="Tipo"
+                name="direction"
+                items={[
+                    { value: 'out', label: 'Gasto' },
+                    { value: 'in', label: 'Ingreso o devolución' },
+                ]}
+                defaultValue={transaction && Number(transaction.amount) >= 0 ? 'in' : 'out'}
+                error={errors.direction}
+            />
+            <TextField
+                label="Importe en euros"
+                name="amount"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                defaultValue={transaction?.amount.replace('-', '')}
+                error={errors.amount}
+                required
+            />
+            <TextField
+                label="Fecha"
+                name="booked_on"
+                type="date"
+                min="1900-01-01"
+                max="2999-12-31"
+                defaultValue={transaction?.booked_on ?? today()}
+                error={errors.booked_on}
+                required
+            />
+            <SelectField
+                label="Cuenta"
+                name="account_id"
+                items={toItems(accounts)}
+                defaultValue={String(accountId)}
+                error={errors.account_id}
+            />
+            <SelectField
+                label="Categoría"
+                name="category_id"
+                items={categoryItems}
+                defaultValue={String(transaction?.category?.id ?? '')}
+                error={errors.category_id}
+            />
+            <TextField
+                label="Nota (opcional)"
+                name="notes"
+                defaultValue={transaction?.notes ?? ''}
+                error={errors.notes}
+                maxLength={255}
+            />
+        </>
     );
 }
 

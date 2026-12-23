@@ -10,7 +10,7 @@ pub struct Import {
     pub id: u64,
     pub account_id: u64,
     pub filename: String,
-    /// The uploaded file, kept only until the import is completed.
+    /// The uploaded file, kept to recognize it if it is uploaded again.
     #[serde(skip)]
     pub contents: Option<String>,
     pub format: CsvFormat,

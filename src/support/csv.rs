@@ -67,7 +67,7 @@ pub struct Row {
     pub cells: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, db::Json)]
 pub struct Movement {
     pub booked_on: Date,
     pub description: String,

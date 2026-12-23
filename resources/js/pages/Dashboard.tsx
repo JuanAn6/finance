@@ -65,6 +65,10 @@ export default function Dashboard(props: Props) {
                     Todavía no hay movimientos.{' '}
                     <Link href="/imports" className="font-medium text-slate-900 underline underline-offset-4">
                         Importa un CSV
+                    </Link>{' '}
+                    o{' '}
+                    <Link href="/transactions" className="font-medium text-slate-900 underline underline-offset-4">
+                        añádelos a mano
                     </Link>
                     .
                 </p>

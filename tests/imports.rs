@@ -57,7 +57,7 @@ async fn users_review_a_file_before_importing_it(app: Application) -> laravel::R
 
     let import = Import::find_or_fail(import.id).await?;
     assert_eq!(import.transactions_count, 3);
-    assert_eq!(import.contents, None);
+    assert_eq!(import.contents.as_deref(), Some(DECEMBER));
     assert!(import.completed_at.is_some());
     app.assert_database_has(
         "transactions",
@@ -78,16 +78,16 @@ async fn importing_again_only_adds_new_movements(app: Application) -> laravel::R
     assert_eq!(Transaction::query().count().await?, 3);
 
     let repeated = upload(&app, &user, &account, DECEMBER).await?;
-    assert_eq!(actions::imports::complete(&repeated).await?, 0);
+    assert_eq!(actions::imports::complete(&repeated, &[]).await?, 0);
 
     let longer = format!("{DECEMBER}01/12/2026;Café;-1,50;1.995,50\n");
     let second = upload(&app, &user, &account, &longer).await?;
-    assert_eq!(actions::imports::complete(&second).await?, 1);
+    assert_eq!(actions::imports::complete(&second, &[]).await?, 1);
     assert_eq!(Transaction::query().count().await?, 4);
 
     let other = create!(Account::factory() { user: &user }).await?;
     let elsewhere = upload(&app, &user, &other, DECEMBER).await?;
-    assert_eq!(actions::imports::complete(&elsewhere).await?, 3);
+    assert_eq!(actions::imports::complete(&elsewhere, &[]).await?, 3);
 
     Ok(())
 }
@@ -142,7 +142,7 @@ async fn the_chosen_columns_are_remembered_for_the_next_file(app: Application) -
 
     let next = upload(&app, &user, &account, "Cuándo;Qué;Cuánto\n05/12/2026;Pan;-2,00\n").await?;
     assert_eq!(next.format.amount, Some(2));
-    assert_eq!(actions::imports::complete(&next).await?, 1);
+    assert_eq!(actions::imports::complete(&next, &[]).await?, 1);
 
     Ok(())
 }
@@ -201,6 +201,111 @@ async fn imports_of_other_users_are_not_found(app: Application) -> laravel::Resu
         .has_count("imports", 0);
 
     assert_eq!(Transaction::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_document_that_was_already_imported_is_recognized(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user: &user, name: "Nómina" }).await?;
+    let other = create!(Account::factory() { user: &user }).await?;
+    let stranger = User::factory().create().await?;
+    let foreign = create!(Account::factory() { user: &stranger }).await?;
+    let first = upload(&app, &user, &account, DECEMBER).await?;
+    let review = async |user: &User, import: &Import| {
+        app.get(format!("/imports/{}", import.id))
+            .acting_as(user)
+            .await
+            .assert_ok()
+            .assert_inertia()
+    };
+
+    review(&user, &first).await.equals("repeated", json!(null));
+    complete(&app, &user, &first).await;
+
+    let again = upload(&app, &user, &other, DECEMBER).await?;
+    review(&user, &again).await.equals("repeated.account.name", "Nómina");
+
+    let theirs = upload(&app, &stranger, &foreign, DECEMBER).await?;
+    review(&stranger, &theirs).await.equals("repeated", json!(null));
+
+    app.get(format!("/imports/{}", first.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/imports");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn movements_like_a_saved_one_are_only_imported_if_accepted(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user: &user }).await?;
+    let first = upload(&app, &user, &account, DECEMBER).await?;
+    complete(&app, &user, &first).await;
+
+    // The shown description changes, but the bank's one is still what counts...
+    let salary = user
+        .transactions()
+        .filter(Transaction::description.eq("Nómina"))
+        .first_or_fail()
+        .await?;
+    app.put(format!("/transactions/{}", salary.id))
+        .acting_as(&user)
+        .form([
+            ("account_id", account.id.to_string()),
+            ("booked_on", "2026-12-02".to_owned()),
+            ("description", "Sueldo".to_owned()),
+            ("direction", "in".to_owned()),
+            ("amount", "1900.00".to_owned()),
+        ])
+        .await
+        .assert_redirect();
+
+    let moved = "Fecha;Concepto;Importe\n\
+        01/12/2026;Café;-1,50\n\
+        01/12/2026;Café;-1,50\n\
+        02/12/2026;Café;-1,50\n\
+        05/12/2026;NOMINA;1.900,00\n\
+        05/12/2026;Nómina;1.900,01\n\
+        06/12/2026;Nómina;1.900,00\n";
+    let second = upload(&app, &user, &account, moved).await?;
+
+    app.get(format!("/imports/{}", second.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("duplicateCount", 2)
+        .equals("newCount", 3)
+        .has_count("suspects", 1)
+        .equals("suspects.0.position", 3)
+        .equals("suspects.0.description", "NOMINA")
+        .equals("suspects.0.saved_on", "2026-12-02")
+        .equals("suspects.0.saved_description", "Sueldo");
+
+    app.post(format!("/imports/{}/complete", second.id))
+        .acting_as(&user)
+        .json(json!({ "accepted": [] }))
+        .await
+        .assert_redirect_to("/imports");
+    assert_eq!(user.transactions().count().await?, 6);
+
+    let third = upload(
+        &app,
+        &user,
+        &account,
+        "Fecha;Concepto;Importe\n03/12/2026;Nómina;1.900,00\n",
+    )
+    .await?;
+    for _ in 0..2 {
+        app.post(format!("/imports/{}/complete", third.id))
+            .acting_as(&user)
+            .json(json!({ "accepted": [0] }))
+            .await
+            .assert_redirect_to("/imports");
+        assert_eq!(user.transactions().count().await?, 7);
+    }
 
     Ok(())
 }

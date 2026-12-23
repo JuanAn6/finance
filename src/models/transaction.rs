@@ -7,6 +7,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Account, Category, Import, User};
+use crate::support::csv::Movement;
 
 /// Who chose the category. Rules never change one chosen by hand.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
@@ -30,6 +31,8 @@ pub struct Transaction {
     /// Tells apart identical movements on the same day, counting from one.
     pub occurrence: i32,
     pub notes: Option<String>,
+    /// As the bank's file had it, which is what detects duplicates. Editing the movement never changes it.
+    pub imported_as: Option<Movement>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

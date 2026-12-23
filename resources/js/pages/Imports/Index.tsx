@@ -61,7 +61,7 @@ export default function Index({ accounts, imports }: { accounts: Account[]; impo
 
             {imports.length > 0 && (
                 <section className="mt-10">
-                    <h2 className="font-semibold">Importaciones</h2>
+                    <h2 className="font-semibold">Documentos importados</h2>
                     <ul className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200">
                         {imports.map((item) => (
                             <li key={item.id} className="flex items-center gap-1 py-3 pr-2 pl-4">

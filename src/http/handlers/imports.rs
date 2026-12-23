@@ -80,7 +80,7 @@ pub async fn store(user: Authenticated<User>, Valid(form): Valid<ImportForm>) ->
 pub async fn show(user: Authenticated<User>, import: Import) -> laravel::Result<Response> {
     user.authorize(ImportPolicy::manage, &import).await?;
 
-    let Some(contents) = import.contents.as_deref() else {
+    let (Some(contents), None) = (import.contents.as_deref(), import.completed_at) else {
         return Ok(redirect!(index).into_response());
     };
 
@@ -95,6 +95,14 @@ pub async fn show(user: Authenticated<User>, import: Import) -> laravel::Result<
         .max()
         .unwrap_or(0);
     let preview = actions::imports::preview(&import).await?;
+    let repeated = user
+        .imports()
+        .with(Import::account)
+        .filter(Import::completed_at.is_not_null())
+        .filter(Import::contents.eq(contents))
+        .order_by(Import::id.desc())
+        .first()
+        .await?;
     let dates = preview.movements.iter().map(|movement| movement.booked_on);
 
     Ok(inertia::render(
@@ -106,6 +114,8 @@ pub async fn show(user: Authenticated<User>, import: Import) -> laravel::Result<
             missing => preview.missing,
             newCount => preview.movements.len(),
             duplicateCount => preview.duplicates,
+            suspects => preview.suspects,
+            repeated,
             errorCount => preview.errors.len(),
             rowErrors => preview.errors.iter().take(LISTED_ERRORS).collect::<Vec<_>>(),
             movements => preview.movements.iter().take(LISTED_MOVEMENTS).collect::<Vec<_>>(),

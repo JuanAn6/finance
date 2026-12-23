@@ -3,12 +3,17 @@ use laravel::prelude::*;
 
 use crate::actions;
 use crate::http::handlers::imports;
-use crate::models::{Import, ImportPolicy, User};
+use crate::models::{Import, ImportPolicy};
 
-pub async fn store(user: Authenticated<User>, import: Import) -> laravel::Result<Redirect> {
-    user.authorize(ImportPolicy::manage, &import).await?;
+#[laravel::input]
+#[validate(authorize(ImportPolicy::manage, route))]
+pub struct CompletionForm {
+    /// The suspects to import anyway, by their position in the file.
+    pub accepted: Option<Vec<usize>>,
+}
 
-    let message = match actions::imports::complete(&import).await? {
+pub async fn store(import: Import, Valid(form): Valid<CompletionForm>) -> laravel::Result<Redirect> {
+    let message = match actions::imports::complete(&import, &form.accepted.unwrap_or_default()).await? {
         0 => "No había movimientos nuevos.".to_owned(),
         1 => "Se ha importado 1 movimiento.".to_owned(),
         count => format!("Se han importado {count} movimientos."),

@@ -16,3 +16,8 @@ const longMonth = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numer
 export function formatMonth(date: string, style: 'short' | 'long') {
     return (style === 'short' ? shortMonth : longMonth).format(new Date(date));
 }
+
+/** The user's current date, as date fields expect it: `2026-12-31`. */
+export function today() {
+    return new Date().toLocaleDateString('sv-SE');
+}

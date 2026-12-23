@@ -49,10 +49,17 @@ Hace falta [Rust](https://rustup.rs) 1.99 o posterior, Node.js, PostgreSQL y la 
 
 1. Crea una cuenta en «Cuentas».
 2. Sube el CSV del banco en «Importar» y comprueba la vista previa antes de confirmar.
-3. En «Movimientos», ponles categoría. El botón «Regla» hace que los parecidos se categoricen solos.
+3. En «Movimientos», ponles categoría, corrige lo que haga falta o añade alguno a mano. El botón «Regla» hace que los parecidos se categoricen solos.
 4. Pon límites mensuales en «Categorías» y míralos en «Resumen».
 
 Una importación se puede deshacer entera desde «Importar».
+
+## Duplicados al importar
+
+- De cada movimiento importado se guarda la línea original del banco. Puedes cambiar el concepto que se muestra y se seguirá reconociendo.
+- Lo que ya está importado no se repite.
+- Si un movimiento tiene el mismo concepto e importe que otro ya guardado, con 3 días de diferencia como mucho, la revisión avisa y solo se importa si lo marcas.
+- Los documentos importados se guardan en la base de datos. Si vuelves a subir uno, la revisión avisa.
 
 ## Cómo se calculan los totales
 

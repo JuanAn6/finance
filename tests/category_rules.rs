@@ -1,12 +1,35 @@
 use app::models::{Account, Category, CategoryRule, CategorySource, Transaction, User};
 use laravel::http::client::Attachment;
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
 
 async fn category_of(transaction: &Transaction) -> laravel::Result<(Option<u64>, Option<CategorySource>)> {
     let transaction = Transaction::find_or_fail(transaction.id).await?;
 
     Ok((transaction.category_id, transaction.category_source))
+}
+
+/// What the edit form sends for a movement when nothing changes.
+fn unchanged(transaction: &Transaction) -> Vec<(&'static str, String)> {
+    let is_expense = transaction.amount < Decimal::from(0);
+
+    vec![
+        ("account_id", transaction.account_id.to_string()),
+        ("booked_on", transaction.booked_on.to_string()),
+        ("description", transaction.description.clone()),
+        ("direction", if is_expense { "out" } else { "in" }.to_owned()),
+        ("amount", transaction.amount.abs().to_string()),
+    ]
+}
+
+fn with(mut form: Vec<(&'static str, String)>, changes: &[(&'static str, &str)]) -> Vec<(&'static str, String)> {
+    for (name, value) in changes {
+        form.retain(|(field, _)| field != name);
+        form.push((name, (*value).to_owned()));
+    }
+
+    form
 }
 
 #[laravel::test]
@@ -27,7 +50,7 @@ async fn a_new_rule_categorizes_matching_transactions_except_manual_ones(app: Ap
 
     app.put(format!("/transactions/{}", manual.id))
         .acting_as(&user)
-        .form([("category_id", other.id.to_string())])
+        .form(with(unchanged(&manual), &[("category_id", &other.id.to_string())]))
         .await
         .assert_redirect();
     app.post("/category-rules")
@@ -173,7 +196,10 @@ async fn adding_a_note_does_not_make_a_category_manual(app: Application) -> lara
 
     app.put(format!("/transactions/{}", transaction.id))
         .acting_as(&user)
-        .form([("category_id", category.id.to_string()), ("notes", "Cena".to_owned())])
+        .form(with(
+            unchanged(&transaction),
+            &[("category_id", &category.id.to_string()), ("notes", "Cena")],
+        ))
         .await
         .assert_redirect();
     assert_eq!(category_of(&transaction).await?.1, Some(CategorySource::Rule));

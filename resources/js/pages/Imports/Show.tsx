@@ -1,6 +1,7 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Button from '../../components/Button';
+import Checkbox from '../../components/Checkbox';
 import DeleteDialog from '../../components/DeleteDialog';
 import SelectField from '../../components/SelectField';
 import { formatDate, formatMoney } from '../../format';
@@ -14,6 +15,15 @@ type Format = Record<Column | 'header_row', number | null> & {
     decimal_separator: string;
 };
 
+interface Suspect {
+    position: number;
+    booked_on: string;
+    description: string;
+    amount: string;
+    saved_on: string;
+    saved_description: string;
+}
+
 interface Props {
     import: { id: number; filename: string; format: Format };
     accountName: string;
@@ -22,6 +32,8 @@ interface Props {
     missing: string | null;
     newCount: number;
     duplicateCount: number;
+    suspects: Suspect[];
+    repeated: { filename: string; completed_at: string; account: { name: string } } | null;
     errorCount: number;
     rowErrors: { line: number; message: string }[];
     movements: { booked_on: string; description: string; amount: string; occurrence: number }[];
@@ -48,15 +60,17 @@ const decimalSeparators = [
     { value: 'dot', label: 'Punto (1,234.56)' },
 ];
 
-export default function Show({ import: item, accountName, columns, rows, ...preview }: Props) {
+export default function Show({ import: item, accountName, columns, rows, suspects, repeated, ...preview }: Props) {
     const [format, setFormat] = useState(item.format);
     const [updating, setUpdating] = useState(false);
+    const [accepted, setAccepted] = useState<number[]>([]);
     const url = `/imports/${item.id}`;
 
     function change(changes: Partial<Format>) {
         const next = { ...format, ...changes };
 
         setFormat(next);
+        setAccepted([]);
         router.put(url, next, {
             preserveScroll: true,
             onStart: () => setUpdating(true),
@@ -73,6 +87,8 @@ export default function Show({ import: item, accountName, columns, rows, ...prev
         value: String(index),
         label: `Línea ${row.line}: ${row.cells.filter(Boolean).join(', ')}`,
     }));
+
+    const total = preview.newCount + accepted.length;
 
     function numberField(field: Column | 'header_row', label: string, none: string, items = columnItems) {
         return (
@@ -92,6 +108,13 @@ export default function Show({ import: item, accountName, columns, rows, ...prev
             <p className="mt-1 break-words text-slate-600">
                 {item.filename} · {accountName}
             </p>
+
+            {repeated && (
+                <p role="status" className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm break-words text-amber-900">
+                    <strong className="font-medium">Ya importaste este documento</strong> el{' '}
+                    {formatDate(repeated.completed_at)} en «{repeated.account.name}», con el nombre {repeated.filename}.
+                </p>
+            )}
 
             <section className="mt-8">
                 <h2 className="font-semibold">Columnas del fichero</h2>
@@ -133,16 +156,16 @@ export default function Show({ import: item, accountName, columns, rows, ...prev
                 </div>
             </section>
 
-            <Preview {...preview} />
+            <Preview {...preview} suspectCount={suspects.length} />
+
+            {suspects.length > 0 && <Suspects suspects={suspects} accepted={accepted} onChange={setAccepted} />}
 
             <div className="mt-8 flex items-center gap-3">
-                {preview.newCount > 0 && (
-                    <Form action={`${url}/complete`} method="post">
+                {total > 0 && (
+                    <Form action={`${url}/complete`} method="post" transform={() => ({ accepted })}>
                         {({ processing }) => (
                             <Button type="submit" disabled={processing || updating}>
-                                {preview.newCount === 1
-                                    ? 'Importar 1 movimiento'
-                                    : `Importar ${preview.newCount} movimientos`}
+                                {total === 1 ? 'Importar 1 movimiento' : `Importar ${total} movimientos`}
                             </Button>
                         )}
                     </Form>
@@ -158,9 +181,21 @@ export default function Show({ import: item, accountName, columns, rows, ...prev
     );
 }
 
-type PreviewProps = Omit<Props, 'import' | 'accountName' | 'columns' | 'rows'>;
+type PreviewProps = Omit<Props, 'import' | 'accountName' | 'columns' | 'rows' | 'suspects' | 'repeated'> & {
+    suspectCount: number;
+};
 
-function Preview({ missing, newCount, duplicateCount, errorCount, rowErrors, movements, from, to }: PreviewProps) {
+function Preview({
+    missing,
+    newCount,
+    duplicateCount,
+    suspectCount,
+    errorCount,
+    rowErrors,
+    movements,
+    from,
+    to,
+}: PreviewProps) {
     if (missing) {
         return (
             <p role="status" className="mt-8 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -175,7 +210,9 @@ function Preview({ missing, newCount, duplicateCount, errorCount, rowErrors, mov
             <p role="status" className="mt-1 text-sm text-slate-600">
                 {newCount === 1 ? '1 movimiento nuevo' : `${newCount} movimientos nuevos`}
                 {from && to && `, del ${formatDate(from)} al ${formatDate(to)}`}
-                {duplicateCount > 0 && ` · ${duplicateCount} ya importados`}
+                {duplicateCount > 0 && ` · ${duplicateCount} ya ${duplicateCount === 1 ? 'importado' : 'importados'}`}
+                {suspectCount > 0 &&
+                    ` · ${suspectCount} ${suspectCount === 1 ? 'posible duplicado' : 'posibles duplicados'}`}
                 {errorCount > 0 && ` · ${errorCount} con errores`}
             </p>
 
@@ -212,6 +249,54 @@ function Preview({ missing, newCount, duplicateCount, errorCount, rowErrors, mov
             {newCount > movements.length && (
                 <p className="mt-2 text-sm text-slate-600">Y {newCount - movements.length} más.</p>
             )}
+        </section>
+    );
+}
+
+interface SuspectsProps {
+    suspects: Suspect[];
+    accepted: number[];
+    onChange: (accepted: number[]) => void;
+}
+
+function Suspects({ suspects, accepted, onChange }: SuspectsProps) {
+    return (
+        <section className="mt-8">
+            <h2 className="font-semibold">Posibles duplicados</h2>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+                Tienen el mismo concepto e importe que otro que ya tienes, con pocos días de diferencia. No se
+                importarán, salvo los que marques.
+            </p>
+            <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+                {suspects.map(({ position, ...suspect }) => (
+                    <li key={position}>
+                        <label className="flex items-center gap-4 px-4 py-3">
+                            <Checkbox
+                                checked={accepted.includes(position)}
+                                onCheckedChange={(checked) =>
+                                    onChange(
+                                        checked
+                                            ? [...accepted, position]
+                                            : accepted.filter((item) => item !== position),
+                                    )
+                                }
+                            />
+                            <span className="min-w-0 grow">
+                                <span className="block break-words">
+                                    <span className="text-slate-600 tabular-nums">{formatDate(suspect.booked_on)}</span>{' '}
+                                    {suspect.description}
+                                </span>
+                                <span className="block break-words text-slate-600">
+                                    Ya tienes: {formatDate(suspect.saved_on)} {suspect.saved_description}
+                                </span>
+                            </span>
+                            <span className="font-medium whitespace-nowrap tabular-nums">
+                                {formatMoney(suspect.amount)}
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }
