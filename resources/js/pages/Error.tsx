@@ -8,6 +8,7 @@ interface Props {
 const messages: Record<number, string> = {
     403: 'No tienes permiso para ver esta página.',
     404: 'Esta página no existe.',
+    413: 'El fichero es demasiado grande.',
     419: 'La página ha caducado. Recárgala y vuelve a intentarlo.',
     429: 'Demasiadas peticiones. Espera un momento.',
     500: 'Algo ha fallado. Vuelve a intentarlo.',

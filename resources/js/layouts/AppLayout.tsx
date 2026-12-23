@@ -6,6 +6,7 @@ const pages = [
     { href: '/', label: 'Resumen' },
     { href: '/accounts', label: 'Cuentas' },
     { href: '/categories', label: 'Categorías' },
+    { href: '/imports', label: 'Importar' },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {

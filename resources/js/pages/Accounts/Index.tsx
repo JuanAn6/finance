@@ -39,7 +39,11 @@ export default function Index({ accounts }: { accounts: Account[] }) {
                             >
                                 {(errors) => <Fields errors={errors} account={account} />}
                             </FormDialog>
-                            <DeleteDialog name={account.name} action={`/accounts/${account.id}`} />
+                            <DeleteDialog
+                                name={account.name}
+                                action={`/accounts/${account.id}`}
+                                description="Se borrarán también sus movimientos. No se puede deshacer."
+                            />
                         </li>
                     ))}
                 </ul>

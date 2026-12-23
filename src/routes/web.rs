@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{accounts, categories, dashboard, sessions};
+use crate::http::handlers::{accounts, categories, completed_imports, dashboard, imports, sessions};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -16,6 +16,8 @@ pub fn routes(route: &mut Router) {
 
         resource!(accounts);
         resource!(categories);
+        resource!(imports);
+        route.post("/imports/{import}/complete", completed_imports::store);
     });
 
     route.fallback(async || laravel::abort(404));

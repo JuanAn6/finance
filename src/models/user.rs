@@ -1,9 +1,9 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::model::{Faker, HasMany, HasManyThrough, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Account, Category};
+use crate::models::{Account, Category, Import};
 
 #[model]
 #[derive(Authenticatable)]
@@ -23,6 +23,8 @@ pub struct User {
     pub accounts: HasMany<Account>,
     #[has_many]
     pub categories: HasMany<Category>,
+    #[has_many_through(User::accounts, Account::imports)]
+    pub imports: HasManyThrough<Import>,
 }
 
 #[factory(User)]

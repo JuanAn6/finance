@@ -7,22 +7,26 @@ import { backdrop, popup } from './dialog';
 interface Props {
     name: string;
     action: string;
+    label?: string;
+    description?: string;
 }
 
-export default function DeleteDialog({ name, action }: Props) {
+export default function DeleteDialog({ name, action, label = 'Borrar', description = 'No se puede deshacer.' }: Props) {
     const [open, setOpen] = useState(false);
 
     return (
         <AlertDialog.Root open={open} onOpenChange={setOpen}>
-            <AlertDialog.Trigger className={buttonClass('ghost')} aria-label={`Borrar ${name}`}>
-                Borrar
+            <AlertDialog.Trigger className={buttonClass('ghost')} aria-label={`${label} ${name}`}>
+                {label}
             </AlertDialog.Trigger>
             <AlertDialog.Portal>
                 <AlertDialog.Backdrop className={backdrop} />
                 <AlertDialog.Popup className={popup}>
-                    <AlertDialog.Title className="text-lg font-semibold">¿Borrar «{name}»?</AlertDialog.Title>
+                    <AlertDialog.Title className="text-lg font-semibold break-words">
+                        ¿{label} «{name}»?
+                    </AlertDialog.Title>
                     <AlertDialog.Description className="mt-2 text-sm text-slate-600">
-                        No se puede deshacer.
+                        {description}
                     </AlertDialog.Description>
                     <Form
                         action={action}
@@ -35,7 +39,7 @@ export default function DeleteDialog({ name, action }: Props) {
                             <>
                                 <AlertDialog.Close className={buttonClass('secondary')}>Cancelar</AlertDialog.Close>
                                 <Button type="submit" variant="danger" disabled={processing}>
-                                    Borrar
+                                    {label}
                                 </Button>
                             </>
                         )}
