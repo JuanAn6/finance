@@ -1,0 +1,18 @@
+{
+    "email": "correo electrónico",
+    "password": "contraseña",
+    "The :attribute field is invalid.": "El campo :attribute no es válido.",
+    "The :attribute field is required.": "El campo :attribute es obligatorio.",
+    "The :attribute field must be a valid email address.": "El campo :attribute debe ser un correo válido.",
+    "The :attribute field must not be greater than :max bytes.": "El campo :attribute no puede superar los :max bytes.",
+    "The :attribute field must not be greater than :max characters.": "El campo :attribute no puede superar los :max caracteres.",
+    "The :attribute has already been taken.": "El valor del campo :attribute ya está en uso.",
+    "The given data was invalid.": "Los datos no son válidos.",
+    "The selected :attribute is invalid.": "El valor elegido en :attribute no es válido.",
+    "These credentials do not match our records.": "El correo o la contraseña no son correctos.",
+    "Too many login attempts. Please try again in :seconds seconds.": {
+        "one": "Demasiados intentos. Vuelve a probar en :seconds segundo.",
+        "many": "Demasiados intentos. Vuelve a probar en :seconds segundos.",
+        "other": "Demasiados intentos. Vuelve a probar en :seconds segundos."
+    }
+}
