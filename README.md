@@ -79,3 +79,7 @@ npm run types:check
 ```
 
 Los tests usan copias propias de la base de datos (`finance_1`, `finance_2`…) y no escriben en la tuya.
+
+## Despliegue
+
+La aplicación se compila en GitHub Actions con cada push a `main`, si pasan los tests, y se despliega a través de Tailscale.

@@ -22,6 +22,9 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // The Docker gateway in deploy/compose.yaml, where production requests come from...
+            middleware.trust_proxies(["172.30.99.1"]);
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
