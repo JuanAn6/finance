@@ -264,8 +264,8 @@ function Suspects({ suspects, accepted, onChange }: SuspectsProps) {
         <section className="mt-8">
             <h2 className="font-semibold">Posibles duplicados</h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-                Tienen el mismo concepto e importe que otro que ya tienes, con pocos días de diferencia. No se
-                importarán, salvo los que marques.
+                Coinciden en fecha e importe con otro que ya tienes, o en concepto e importe con pocos días de
+                diferencia. No se importarán, salvo los que marques.
             </p>
             <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
                 {suspects.map(({ position, ...suspect }) => (

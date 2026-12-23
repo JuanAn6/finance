@@ -233,3 +233,13 @@ pub async fn update(
 
     Ok(Redirect::back())
 }
+
+pub async fn destroy(user: Authenticated<User>, transaction: Transaction) -> laravel::Result<Redirect> {
+    user.authorize(TransactionPolicy::manage, &transaction).await?;
+
+    transaction.delete().await?;
+
+    inertia::flash("toast", "Movimiento borrado.")?;
+
+    Ok(Redirect::back())
+}

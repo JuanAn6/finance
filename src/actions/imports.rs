@@ -202,35 +202,51 @@ async fn without_duplicates(
     let in_file: HashSet<Key> = movements.iter().map(key).collect();
     originals.retain(|(original, _)| !in_file.contains(&key(original)));
 
-    let mut new = Vec::new();
+    let mut new: Vec<_> = movements
+        .into_iter()
+        .enumerate()
+        .filter(|(_, movement)| !saved.contains(&key(movement)))
+        .collect();
     let mut suspects = Vec::new();
 
-    for (position, movement) in movements.into_iter().enumerate() {
-        if saved.contains(&key(&movement)) {
-            continue;
-        }
+    // The same description is a better match, so it chooses first...
+    for is_alike in [has_same_description, has_same_date] {
+        let mut others = Vec::new();
 
-        let alike = originals.iter().position(|(original, _)| {
-            original.amount == movement.amount
-                && normalize(&original.description) == normalize(&movement.description)
-                && original.booked_on.duration_since(movement.booked_on).as_hours().abs()
-                    <= i64::from(SUSPICIOUS_DAYS) * 24
-        });
+        for (position, movement) in new {
+            let alike = originals
+                .iter()
+                .position(|(original, _)| original.amount == movement.amount && is_alike(original, &movement));
 
-        match alike {
-            Some(index) => {
-                let (_, transaction) = originals.swap_remove(index);
+            match alike {
+                Some(index) => {
+                    let (_, transaction) = originals.swap_remove(index);
 
-                suspects.push(Suspect {
-                    position,
-                    movement,
-                    saved_on: transaction.booked_on,
-                    saved_description: transaction.description,
-                });
+                    suspects.push(Suspect {
+                        position,
+                        movement,
+                        saved_on: transaction.booked_on,
+                        saved_description: transaction.description,
+                    });
+                }
+                None => others.push((position, movement)),
             }
-            None => new.push(movement),
         }
+
+        new = others;
     }
 
-    Ok((new, suspects))
+    suspects.sort_by_key(|suspect| suspect.position);
+
+    Ok((new.into_iter().map(|(_, movement)| movement).collect(), suspects))
+}
+
+fn has_same_description(saved: &Movement, movement: &Movement) -> bool {
+    let hours = saved.booked_on.duration_since(movement.booked_on).as_hours().abs();
+
+    normalize(&saved.description) == normalize(&movement.description) && hours <= i64::from(SUSPICIOUS_DAYS) * 24
+}
+
+fn has_same_date(saved: &Movement, movement: &Movement) -> bool {
+    saved.booked_on == movement.booked_on
 }

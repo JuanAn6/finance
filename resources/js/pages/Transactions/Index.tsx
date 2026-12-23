@@ -2,6 +2,7 @@ import { Form, Link, router } from '@inertiajs/react';
 import { useState, type SubmitEvent } from 'react';
 import Button, { buttonClass } from '../../components/Button';
 import Checkbox from '../../components/Checkbox';
+import DeleteDialog from '../../components/DeleteDialog';
 import FormDialog from '../../components/FormDialog';
 import RuleFields from '../../components/RuleFields';
 import SelectField from '../../components/SelectField';
@@ -248,6 +249,15 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                             />
                                         )}
                                     </FormDialog>
+                                    <DeleteDialog
+                                        name={transaction.description}
+                                        action={`/transactions/${transaction.id}`}
+                                        description={
+                                            transaction.imported_as
+                                                ? 'No se puede deshacer. Si vuelves a importar su documento, aparecerá como nuevo.'
+                                                : 'No se puede deshacer.'
+                                        }
+                                    />
                                 </div>
                             </li>
                         ))}

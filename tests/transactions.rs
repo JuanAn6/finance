@@ -446,3 +446,29 @@ async fn edited_transactions_are_not_imported_again_and_keep_their_rule(app: App
 
     Ok(())
 }
+
+#[laravel::test]
+async fn users_can_only_delete_their_own_transactions(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user: &user }).await?;
+    let deleted = create!(Transaction::factory() { account: &account }).await?;
+    let kept = create!(Transaction::factory() { account: &account }).await?;
+    let foreign = Transaction::factory().create().await?;
+
+    app.delete(format!("/transactions/{}", deleted.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+    app.delete(format!("/transactions/{}", foreign.id))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+
+    let left: Vec<u64> = Transaction::query()
+        .order_by(Transaction::id.asc())
+        .pluck(Transaction::id)
+        .await?;
+    assert_eq!(left, [kept.id, foreign.id]);
+
+    Ok(())
+}

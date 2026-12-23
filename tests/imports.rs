@@ -2,7 +2,9 @@ use app::actions;
 use app::models::{Account, Import, Transaction, User};
 use laravel::http::client::Attachment;
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
+use laravel::time::civil::date;
 
 const DECEMBER: &str = "Fecha;Concepto;Importe;Saldo\n\
     01/12/2026;Café;-1,50;98,50\n\
@@ -306,6 +308,48 @@ async fn movements_like_a_saved_one_are_only_imported_if_accepted(app: Applicati
             .assert_redirect_to("/imports");
         assert_eq!(user.transactions().count().await?, 7);
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn movements_with_a_saved_date_and_amount_are_suspects(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user: &user }).await?;
+    let other = create!(Account::factory() { user: &user }).await?;
+    let by_hand = async |account: &Account, description: &str, day: i8, amount: &str| {
+        create!(Transaction::factory() {
+            account,
+            description,
+            booked_on: date(2026, 12, day),
+            amount: amount.parse::<Decimal>()?,
+        })
+        .await
+    };
+    by_hand(&account, "Regalo Ana", 5, "-24.50").await?;
+    by_hand(&account, "Gimnasio", 9, "-30.00").await?;
+    by_hand(&other, "Cine", 7, "-9.00").await?;
+
+    // The gym at the end shares its description, so it matches before the transfer of the same day...
+    let contents = "Fecha;Concepto;Importe\n\
+        05/12/2026;BIZUM 1234;-24,50\n\
+        05/12/2026;BIZUM 1234;24,50\n\
+        06/12/2026;BIZUM 1234;-24,50\n\
+        07/12/2026;CINE;-9,00\n\
+        09/12/2026;TRANSFERENCIA;-30,00\n\
+        10/12/2026;GIMNASIO;-30,00\n";
+    let import = upload(&app, &user, &account, contents).await?;
+
+    app.get(format!("/imports/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("newCount", 4)
+        .has_count("suspects", 2)
+        .equals("suspects.0.position", 0)
+        .equals("suspects.0.saved_description", "Regalo Ana")
+        .equals("suspects.1.position", 5)
+        .equals("suspects.1.saved_description", "Gimnasio");
 
     Ok(())
 }
